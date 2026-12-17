@@ -1,0 +1,38 @@
+# Core Deep Learning & Video
+torch>=2.2.0
+torchvision>=0.17.0
+pytorchvideo>=0.1.5
+fvcore>=0.1.5
+iopath>=0.1.10
+
+# Hugging Face Generative Stack
+diffusers>=0.30.0
+transformers>=4.44.0
+accelerate>=0.33.0
+safetensors>=0.4.3
+huggingface-hub>=0.24.0
+
+# RL / Atari Environment Trajectories
+gymnasium[atari]>=0.29.1
+ale-py>=0.9.0
+
+# Computer Vision, Scientific Computing & Visualization
+opencv-python-headless>=4.9.0
+numpy>=1.26.0,<2.3.0
+pandas>=2.2.0
+matplotlib>=3.8.0
+pillow>=10.2.0
+scikit-image>=0.22.0
+einops>=0.8.0
+pyyaml>=6.0.1
+tqdm>=4.66.0
+
+# FastAPI Backend Integration
+fastapi>=0.111.0
+uvicorn[standard]>=0.30.0
+pydantic>=2.7.0
+python-multipart>=0.0.9
+
+# Testing
+pytest>=8.2.0
+httpx>=0.27.0
