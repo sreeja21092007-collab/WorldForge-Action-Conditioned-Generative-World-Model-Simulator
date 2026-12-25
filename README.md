@@ -1,55 +1,72 @@
-# WorldForge — `week1-frontend`
+# WorldForge — `week1-latent-encoding`
 
-**GitHub Branch:** `week1-frontend`  
-**Purpose:** Interactive React + TypeScript interface containing an HTML Canvas environment, `W`/`A`/`S`/`D` keyboard input capture, active action readout, and WebRTC video stream client connected to `week1-webrtc`.
+**GitHub Branch:** `week1-latent-encoding`  
+**Purpose:** Encode preprocessed `week1-dataset` RGB frames into validated PyTorch latent tensors using a frozen pretrained Variational Autoencoder (`stabilityai/sd-vae-ft-mse`).
 
 ## Directory Layout
 
 ```
-week1-frontend/
-├── public/
-│   └── favicon.svg
-├── src/
-│   ├── components/
-│   │   ├── Canvas.tsx            # Local HTML Canvas gridworld environment
-│   │   ├── KeyboardControls.tsx  # WASD capture + touch/pointer key buttons
-│   │   └── VideoStream.tsx       # <video> sink + connection status display
-│   ├── services/
-│   │   └── webrtc.ts             # RTCPeerConnection + POST /offer signaling
-│   ├── App.tsx
-│   ├── main.tsx
-│   └── index.css
-├── index.html
-├── package.json
-├── tsconfig.json
-├── vite.config.ts
+week1-latent-encoding/
+├── models/
+│   └── vae_encoder.py          # Pretrained AutoencoderKL wrapper
+├── encoding/
+│   └── encode_frames.py        # Batch CLI encoder reading week1-dataset manifest
+├── utils/
+│   └── tensor_utils.py         # Image loaders, shape/NaN/Inf validators, safe I/O
+├── outputs/
+│   ├── latents/                # Saved .pt latent tensors ([1, 4, 32, 32])
+│   └── sample_encoding_report.json
+├── requirements.txt
 └── README.md
 ```
 
-## Setup & Run
+## Setup
 
 ```bash
-cd week1-frontend
-npm install
-npm run dev
+cd week1-latent-encoding
+python3 -m venv .venv
+source .venv/bin/activate      # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
 ```
 
-Open `http://localhost:5173` in your browser.
+## Usage
 
-## Integrating with `week1-webrtc`
+Ensure `week1-dataset/dataset/preprocessed/preprocess_manifest.json` exists first, then run:
 
-1. In a separate terminal, run `week1-webrtc`:
-   ```bash
-   cd ../week1-webrtc
-   python -m server.main --host 0.0.0.0 --port 8080
-   ```
-2. In the browser UI, confirm the Signaling Server URL is `http://localhost:8080` and click **Connect WebRTC**.
-3. Verify the status transitions `DISCONNECTED → CONNECTING → CONNECTED` and the continuous synthetic loop renders inside **WebRTC Video Stream**.
-4. Hold `W`, `A`, `S`, `D` to confirm real-time action capture and canvas motion.
+```bash
+python encoding/encode_frames.py \
+  --dataset-dir ../week1-dataset \
+  --output-dir outputs \
+  --model-id stabilityai/sd-vae-ft-mse \
+  --target-size 256
+```
 
-## Testing Checklist
+Quick smoke test on the first 4 frames on CPU:
 
-- Keyboard focus handling: typing in the Signaling Server input does not trigger WASD actions.
-- Window blur resets held keys so the canvas never gets stuck moving.
-- Invalid or unreachable backend URL displays a clear error state and allows immediate retry.
-- `npm run build` compiles with zero TypeScript errors.
+```bash
+python encoding/encode_frames.py --device cpu --limit 4
+```
+
+## Tensor Contract
+
+| Stage | Shape | Dtype | Range |
+| :--- | :---: | :---: | :--- |
+| Input RGB frame | `[1, 3, 256, 256]` | `torch.float32` | `[-1.0, 1.0]` |
+| Output VAE latent | `[1, 4, 32, 32]` | `torch.float32` | Scaled by `0.18215` |
+
+- **Spatial downsampling:** `8×` (`256 → 32` per axis)
+- **Element reduction:** `196,608 → 4,096` (`48.0×`)
+- **Validation checks:** tensor rank, RGB channel count, divisibility by 8, range bounds, finite check (`torch.isfinite`), exact output shape assertion.
+
+## Verification
+
+Inspect a saved latent tensor:
+
+```bash
+python -c "import torch; t = torch.load('outputs/latents/wf_ep001_0000.pt'); print(t.shape, t.dtype, bool(torch.isfinite(t).all()))"
+```
+
+Expected output:
+```
+torch.Size([1, 4, 32, 32]) torch.float32 True
+```
