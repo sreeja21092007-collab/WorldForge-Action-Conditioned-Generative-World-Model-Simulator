@@ -1,0 +1,115 @@
+# Lightweight configuration suitable for CPU validation and rapid iteration
+project:
+  name: "WorldForge-AI-Small"
+  seed: 42
+  device: "auto"
+  mixed_precision: "auto"
+
+paths:
+  data_dir: "data"
+  raw_dir: "data/raw"
+  processed_dir: "data/processed"
+  frames_dir: "data/frames"
+  action_labels_dir: "data/action_labels"
+  train_dir: "data/train"
+  val_dir: "data/validation"
+  test_dir: "data/test"
+  latent_dir: "data/latent_vectors"
+  outputs_dir: "outputs"
+  output_latents_dir: "outputs/latent_vectors"
+  encoded_sequences_dir: "outputs/encoded_sequences"
+  visualizations_dir: "outputs/visualizations"
+  checkpoints_dir: "checkpoints"
+
+dataset:
+  source: "atari_ale"
+  env_id: "ALE/Breakout-v5"
+  num_episodes: 12
+  max_steps_per_episode: 90
+  frame_skip: 2
+  frame_height: 128
+  frame_width: 128
+  context_length: 4
+  prediction_horizon: 1
+  stride: 1
+  train_ratio: 0.70
+  val_ratio: 0.15
+  test_ratio: 0.15
+  policy_mode: "heuristic_epsilon"
+
+vae:
+  backend: "taesd"
+  model_id: "madebyollin/taesd"
+  latent_channels: 4
+  downsample_factor: 8
+  scaling_factor: 1.0
+  freeze_vae: true
+  temporal_modeling_strategy: >
+    2D spatial pretrained TAESD encoder/decoder paired with explicit causal
+    temporal Transformer and DiT sequence modeling in latent space.
+
+action:
+  num_actions: 4
+  embed_dim: 96
+  action_names:
+    - "NOOP"
+    - "FIRE"
+    - "MOVE_RIGHT"
+    - "MOVE_LEFT"
+  aliases:
+    IDLE: "NOOP"
+    STAY: "NOOP"
+    SPACE: "FIRE"
+    ACTION: "FIRE"
+    MOVE_FORWARD: "FIRE"
+    UP: "FIRE"
+    W: "FIRE"
+    RIGHT: "MOVE_RIGHT"
+    D: "MOVE_RIGHT"
+    ARROW_RIGHT: "MOVE_RIGHT"
+    LEFT: "MOVE_LEFT"
+    A: "MOVE_LEFT"
+    ARROW_LEFT: "MOVE_LEFT"
+
+world_model:
+  d_model: 128
+  num_heads: 4
+  num_layers: 3
+  mlp_ratio: 4.0
+  dropout: 0.1
+  patch_size: 2
+  loss_mse_weight: 1.0
+  loss_smooth_l1_weight: 0.5
+  loss_temporal_weight: 0.25
+
+diffusion:
+  hidden_size: 128
+  num_heads: 4
+  depth: 4
+  patch_size: 2
+  mlp_ratio: 4.0
+  dropout: 0.1
+  num_train_timesteps: 500
+  num_inference_steps: 15
+  prediction_type: "epsilon"
+  beta_schedule: "squaredcos_cap_v2"
+  cfg_dropout_prob: 0.1
+  guidance_scale: 1.5
+
+training:
+  batch_size: 16
+  learning_rate: 0.0005
+  weight_decay: 0.0001
+  world_model_epochs: 12
+  diffusion_epochs: 16
+  grad_clip: 1.0
+  num_workers: 0
+  checkpoint_every: 4
+  lr_scheduler: "cosine"
+  warmup_steps: 20
+
+api:
+  host: "0.0.0.0"
+  port: 8000
+  default_model_mode: "diffusion"
+  max_history_frames: 16
